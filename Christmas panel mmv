@@ -1,0 +1,515 @@
+-- Christmas Menu (Client-Side Hub)
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+
+local function normalizeKey(str)
+	if type(str) ~= "string" then
+		return ""
+	end
+	local trimmed = str:match("^%s*(.-)%s*$") or ""
+	return trimmed:lower()
+end
+
+local ACCEPTED_KEYS = {
+	[normalizeKey("MerryChrismas")] = true,
+	[normalizeKey("MerryChristmas")] = true
+}
+
+-- Clean up any previous instance
+local existingGui = CoreGui:FindFirstChild("ChristmasMenuGui") or (LocalPlayer:FindFirstChild("PlayerGui") and LocalPlayer.PlayerGui:FindFirstChild("ChristmasMenuGui"))
+if existingGui then
+	existingGui:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ChristmasMenuGui"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local parentSuccess = pcall(function()
+	ScreenGui.Parent = CoreGui
+end)
+if not parentSuccess then
+	ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+end
+
+-- Christmas Palette
+local COLORS = {
+	Backdrop = Color3.fromRGB(16, 36, 26),       -- Deep Pine Green
+	Header = Color3.fromRGB(128, 24, 34),        -- Festive Crimson
+	Card = Color3.fromRGB(24, 52, 38),           -- Evergreen Card
+	CardHover = Color3.fromRGB(34, 72, 52),      -- Lighter Pine Hover
+	Gold = Color3.fromRGB(245, 196, 66),         -- Christmas Gold
+	Snow = Color3.fromRGB(248, 252, 255),        -- Snow White
+	MutedSnow = Color3.fromRGB(195, 214, 205),   -- Soft Frost Text
+	Success = Color3.fromRGB(62, 185, 114),      -- Holly Green
+	Danger = Color3.fromRGB(214, 58, 72),        -- Berry Red
+	Stroke = Color3.fromRGB(235, 185, 65)        -- Gold Trim
+}
+
+local SCRIPTS = {
+	{ Name = "Script 1 (Pastefy)", Url = "https://pastefy.app/qmxm09jP/raw" },
+	{ Name = "Script 2 (NEL Commands)", Url = "https://raw.githubusercontent.com/aaslan13/p-_-A-_-i-NEL-cc-comands/refs/heads/main/d" },
+	{ Name = "Script 3 (Gears)", Url = "https://raw.githubusercontent.com/antonioffxslegend-collab/Gears/main/script.lua" },
+	{ Name = "Script 4 (Universal)", Url = "https://scriptblox.com/raw/Universal-Script-Open-Source-227632" },
+	{ Name = "Script 5 (NotSeal Hub)", Url = "https://raw.githubusercontent.com/NotSeal99xk/NotSeal-Hub/refs/heads/main/NotSeal_HUB-1.lua" },
+	{ Name = "Script 6 (MM2 Panel)", Url = "https://raw.githubusercontent.com/antonioffxslegend-collab/Cc-adm-mmv-panel-mm2/main/script.lua" },
+	{ Name = "Script 7 (Pastefy)", Url = "https://pastefy.app/EvnPKxUk/raw" },
+	{ Name = "Script 8 (Pastefy)", Url = "https://pastefy.app/7DaOya4z/raw" },
+	{ Name = "Script 9 (Christmas Script)", Url = "https://raw.githubusercontent.com/mico123kawai-ctrl/hub-old/refs/heads/main/message%20(4).txt" }
+}
+
+local function addCorner(instance, radius)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = instance
+	return corner
+end
+
+local function addStroke(instance, color, thickness, transparency)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color or COLORS.Stroke
+	stroke.Thickness = thickness or 1.5
+	stroke.Transparency = transparency or 0.25
+	stroke.Parent = instance
+	return stroke
+end
+
+local function makeDraggable(dragHandle, targetFrame)
+	local dragging = false
+	local dragInput = nil
+	local dragStart = nil
+	local startPos = nil
+
+	dragHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = targetFrame.Position
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	dragHandle.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if input == dragInput and dragging then
+			local delta = input.Position - dragStart
+			targetFrame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+-- Festive string-light bulbs along top edge of a frame
+local function addFestiveLights(parentFrame, count)
+	local garland = Instance.new("Frame")
+	garland.Name = "FestiveGarland"
+	garland.Size = UDim2.new(1, -24, 0, 12)
+	garland.Position = UDim2.new(0, 12, 0, 2)
+	garland.BackgroundTransparency = 1
+	garland.ZIndex = parentFrame.ZIndex + 2
+	garland.Parent = parentFrame
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, 14)
+	layout.Parent = garland
+
+	local bulbColors = {
+		Color3.fromRGB(255, 75, 85),
+		Color3.fromRGB(255, 215, 75),
+		Color3.fromRGB(75, 225, 130),
+		Color3.fromRGB(115, 195, 255)
+	}
+
+	for i = 1, count do
+		local bulb = Instance.new("Frame")
+		bulb.Name = "Bulb_" .. i
+		bulb.Size = UDim2.new(0, 8, 0, 8)
+		bulb.BackgroundColor3 = bulbColors[(i % #bulbColors) + 1]
+		bulb.BorderSizePixel = 0
+		bulb.ZIndex = garland.ZIndex
+		bulb.Parent = garland
+		addCorner(bulb, 999)
+
+		task.spawn(function()
+			task.wait(i * 0.15)
+			while bulb.Parent do
+				local tw1 = TweenService:Create(bulb, TweenInfo.new(0.65, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+					BackgroundTransparency = 0.65
+				})
+				tw1:Play()
+				tw1.Completed:Wait()
+				if not bulb.Parent then break end
+				local tw2 = TweenService:Create(bulb, TweenInfo.new(0.65, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+					BackgroundTransparency = 0
+				})
+				tw2:Play()
+				tw2.Completed:Wait()
+			end
+		end)
+	end
+end
+
+-- Compact Toggle Button (appears when menu is minimized or closed)
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "ChristmasToggle"
+ToggleBtn.Size = UDim2.new(0, 116, 0, 38)
+ToggleBtn.Position = UDim2.new(0, 18, 0.5, -19)
+ToggleBtn.BackgroundColor3 = COLORS.Header
+ToggleBtn.Text = "🎄 panel"
+ToggleBtn.TextColor3 = COLORS.Snow
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.TextSize = 14
+ToggleBtn.Visible = false
+ToggleBtn.AutoButtonColor = false
+ToggleBtn.Parent = ScreenGui
+addCorner(ToggleBtn, 10)
+addStroke(ToggleBtn, COLORS.Gold, 1.8, 0.15)
+makeDraggable(ToggleBtn, ToggleBtn)
+
+-- Gentle pulse animation on ToggleBtn
+task.spawn(function()
+	while ToggleBtn.Parent do
+		if ToggleBtn.Visible then
+			local grow = TweenService:Create(ToggleBtn, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+				Size = UDim2.new(0, 122, 0, 40)
+			})
+			grow:Play()
+			grow.Completed:Wait()
+			local shrink = TweenService:Create(ToggleBtn, TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+				Size = UDim2.new(0, 116, 0, 38)
+			})
+			shrink:Play()
+			shrink.Completed:Wait()
+		else
+			task.wait(0.25)
+		end
+	end
+end)
+
+-- Main Menu Frame
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "ChristmasMenuFrame"
+MainFrame.Size = UDim2.new(0, 340, 0, 410)
+MainFrame.Position = UDim2.new(0.5, -170, 0.5, -205)
+MainFrame.BackgroundColor3 = COLORS.Backdrop
+MainFrame.BorderSizePixel = 0
+MainFrame.Visible = false
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+addCorner(MainFrame, 14)
+addStroke(MainFrame, COLORS.Gold, 2, 0.1)
+
+-- Header Bar
+local Header = Instance.new("Frame")
+Header.Name = "Header"
+Header.Size = UDim2.new(1, 0, 0, 48)
+Header.BackgroundColor3 = COLORS.Header
+Header.BorderSizePixel = 0
+Header.Parent = MainFrame
+addCorner(Header, 14)
+
+local HeaderSquareFix = Instance.new("Frame")
+HeaderSquareFix.Size = UDim2.new(1, 0, 0, 14)
+HeaderSquareFix.Position = UDim2.new(0, 0, 1, -14)
+HeaderSquareFix.BackgroundColor3 = COLORS.Header
+HeaderSquareFix.BorderSizePixel = 0
+HeaderSquareFix.Parent = Header
+
+addFestiveLights(Header, 12)
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Name = "TitleLabel"
+TitleLabel.Size = UDim2.new(1, -90, 1, -10)
+TitleLabel.Position = UDim2.new(0, 14, 0, 10)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "Christmas menu"
+TitleLabel.TextColor3 = COLORS.Snow
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextSize = 17
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = Header
+
+-- Minimize (-) Button
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Name = "MinimizeBtn"
+MinimizeBtn.Size = UDim2.new(0, 28, 0, 28)
+MinimizeBtn.Position = UDim2.new(1, -68, 0.5, -12)
+MinimizeBtn.BackgroundColor3 = COLORS.Card
+MinimizeBtn.Text = "-"
+MinimizeBtn.TextColor3 = COLORS.Gold
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.TextSize = 18
+MinimizeBtn.Parent = Header
+addCorner(MinimizeBtn, 7)
+
+-- Close (X) Button
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Name = "CloseBtn"
+CloseBtn.Size = UDim2.new(0, 28, 0, 28)
+CloseBtn.Position = UDim2.new(1, -35, 0.5, -12)
+CloseBtn.BackgroundColor3 = COLORS.Danger
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = COLORS.Snow
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 14
+CloseBtn.Parent = Header
+addCorner(CloseBtn, 7)
+
+makeDraggable(Header, MainFrame)
+
+-- Content Container (for easy minimization)
+local ContentArea = Instance.new("Frame")
+ContentArea.Name = "ContentArea"
+ContentArea.Size = UDim2.new(1, -20, 1, -62)
+ContentArea.Position = UDim2.new(0, 10, 0, 54)
+ContentArea.BackgroundTransparency = 1
+ContentArea.Parent = MainFrame
+
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Name = "StatusLabel"
+StatusLabel.Size = UDim2.new(1, 0, 0, 22)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.Text = "Select a script to execute"
+StatusLabel.TextColor3 = COLORS.Gold
+StatusLabel.Font = Enum.Font.GothamSemibold
+StatusLabel.TextSize = 12
+StatusLabel.Parent = ContentArea
+
+local ScrollList = Instance.new("ScrollingFrame")
+ScrollList.Name = "ScriptList"
+ScrollList.Size = UDim2.new(1, 0, 1, -28)
+ScrollList.Position = UDim2.new(0, 0, 0, 26)
+ScrollList.BackgroundTransparency = 1
+ScrollList.ScrollBarThickness = 5
+ScrollList.ScrollBarImageColor3 = COLORS.Gold
+ScrollList.CanvasSize = UDim2.new(0, 0, 0, 0)
+ScrollList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+ScrollList.Parent = ContentArea
+
+local ListLayout = Instance.new("UIListLayout")
+ListLayout.Padding = UDim.new(0, 8)
+ListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ListLayout.Parent = ScrollList
+
+local ListPadding = Instance.new("UIPadding")
+ListPadding.PaddingTop = UDim.new(0, 2)
+ListPadding.PaddingBottom = UDim.new(0, 6)
+ListPadding.PaddingLeft = UDim.new(0, 2)
+ListPadding.PaddingRight = UDim.new(0, 6)
+ListPadding.Parent = ScrollList
+
+-- Populate Script Buttons
+for index, item in ipairs(SCRIPTS) do
+	local btn = Instance.new("TextButton")
+	btn.Name = "ScriptBtn_" .. index
+	btn.LayoutOrder = index
+	btn.Size = UDim2.new(1, 0, 0, 38)
+	btn.BackgroundColor3 = COLORS.Card
+	btn.Text = item.Name
+	btn.TextColor3 = COLORS.Snow
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 13
+	btn.AutoButtonColor = false
+	btn.Parent = ScrollList
+	addCorner(btn, 8)
+	addStroke(btn, COLORS.Gold, 1.2, 0.55)
+
+	btn.MouseEnter:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.15), { BackgroundColor3 = COLORS.CardHover }):Play()
+	end)
+
+	btn.MouseLeave:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.15), { BackgroundColor3 = COLORS.Card }):Play()
+	end)
+
+	btn.MouseButton1Click:Connect(function()
+		StatusLabel.Text = "Loading " .. item.Name .. "..."
+		StatusLabel.TextColor3 = COLORS.Snow
+
+		local ok, err = pcall(function()
+			loadstring(game:HttpGet(item.Url))()
+		end)
+
+		if ok then
+			StatusLabel.Text = "Executed: " .. item.Name
+			StatusLabel.TextColor3 = COLORS.Success
+		else
+			StatusLabel.Text = "Failed to load: " .. item.Name
+			StatusLabel.TextColor3 = COLORS.Danger
+			warn("[Christmas menu] Error loading " .. item.Name .. ": " .. tostring(err))
+		end
+	end)
+end
+
+-- Minimize & Close Logic
+local isMinimized = false
+local fullSize = MainFrame.Size
+local minimizedSize = UDim2.new(0, 340, 0, 48)
+
+MinimizeBtn.MouseButton1Click:Connect(function()
+	isMinimized = not isMinimized
+	if isMinimized then
+		ContentArea.Visible = false
+		TweenService:Create(MainFrame, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = minimizedSize
+		}):Play()
+		MinimizeBtn.Text = "+"
+		ToggleBtn.Visible = true
+	else
+		TweenService:Create(MainFrame, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = fullSize
+		}):Play()
+		task.delay(0.14, function()
+			if not isMinimized then
+				ContentArea.Visible = true
+			end
+		end)
+		MinimizeBtn.Text = "-"
+		ToggleBtn.Visible = false
+	end
+end)
+
+CloseBtn.MouseButton1Click:Connect(function()
+	MainFrame.Visible = false
+	ToggleBtn.Visible = true
+end)
+
+ToggleBtn.MouseButton1Click:Connect(function()
+	MainFrame.Visible = true
+	ToggleBtn.Visible = false
+	if isMinimized then
+		isMinimized = false
+		MinimizeBtn.Text = "-"
+		TweenService:Create(MainFrame, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = fullSize
+		}):Play()
+		task.delay(0.14, function()
+			ContentArea.Visible = true
+		end)
+	end
+end)
+
+-- Key System Gate
+local KeyFrame = Instance.new("Frame")
+KeyFrame.Name = "KeySystemFrame"
+KeyFrame.Size = UDim2.new(0, 310, 0, 195)
+KeyFrame.Position = UDim2.new(0.5, -155, 0.5, -97)
+KeyFrame.BackgroundColor3 = COLORS.Backdrop
+KeyFrame.BorderSizePixel = 0
+KeyFrame.Parent = ScreenGui
+addCorner(KeyFrame, 14)
+addStroke(KeyFrame, COLORS.Gold, 2, 0.1)
+addFestiveLights(KeyFrame, 10)
+
+local KeyHeader = Instance.new("TextLabel")
+KeyHeader.Size = UDim2.new(1, -24, 0, 28)
+KeyHeader.Position = UDim2.new(0, 12, 0, 16)
+KeyHeader.BackgroundTransparency = 1
+KeyHeader.Text = "Christmas menu - Key"
+KeyHeader.TextColor3 = COLORS.Snow
+KeyHeader.Font = Enum.Font.GothamBold
+KeyHeader.TextSize = 16
+KeyHeader.Parent = KeyFrame
+
+local KeySub = Instance.new("TextLabel")
+KeySub.Size = UDim2.new(1, -24, 0, 20)
+KeySub.Position = UDim2.new(0, 12, 0, 44)
+KeySub.BackgroundTransparency = 1
+KeySub.Text = "Enter your key to unlock"
+KeySub.TextColor3 = COLORS.MutedSnow
+KeySub.Font = Enum.Font.Gotham
+KeySub.TextSize = 12
+KeySub.Parent = KeyFrame
+
+local KeyBox = Instance.new("TextBox")
+KeyBox.Name = "KeyInput"
+KeyBox.Size = UDim2.new(1, -32, 0, 38)
+KeyBox.Position = UDim2.new(0, 16, 0, 74)
+KeyBox.BackgroundColor3 = COLORS.Card
+KeyBox.Text = ""
+KeyBox.PlaceholderText = "Enter key..."
+KeyBox.PlaceholderColor3 = COLORS.MutedSnow
+KeyBox.TextColor3 = COLORS.Snow
+KeyBox.Font = Enum.Font.GothamSemibold
+KeyBox.TextSize = 14
+KeyBox.ClearTextOnFocus = false
+KeyBox.Parent = KeyFrame
+addCorner(KeyBox, 8)
+addStroke(KeyBox, COLORS.Gold, 1.3, 0.4)
+
+local KeyFeedback = Instance.new("TextLabel")
+KeyFeedback.Size = UDim2.new(1, -32, 0, 18)
+KeyFeedback.Position = UDim2.new(0, 16, 0, 116)
+KeyFeedback.BackgroundTransparency = 1
+KeyFeedback.Text = ""
+KeyFeedback.TextColor3 = COLORS.Danger
+KeyFeedback.Font = Enum.Font.GothamSemibold
+KeyFeedback.TextSize = 12
+KeyFeedback.Parent = KeyFrame
+
+local SubmitKeyBtn = Instance.new("TextButton")
+SubmitKeyBtn.Name = "UnlockBtn"
+SubmitKeyBtn.Size = UDim2.new(1, -32, 0, 36)
+SubmitKeyBtn.Position = UDim2.new(0, 16, 0, 142)
+SubmitKeyBtn.BackgroundColor3 = COLORS.Header
+SubmitKeyBtn.Text = "Unlock Menu"
+SubmitKeyBtn.TextColor3 = COLORS.Snow
+SubmitKeyBtn.Font = Enum.Font.GothamBold
+SubmitKeyBtn.TextSize = 14
+SubmitKeyBtn.Parent = KeyFrame
+addCorner(SubmitKeyBtn, 8)
+addStroke(SubmitKeyBtn, COLORS.Gold, 1.4, 0.25)
+
+makeDraggable(KeyFrame, KeyFrame)
+
+local isUnlocking = false
+
+local function unlockMenu()
+	if isUnlocking then return end
+
+	local entered = KeyBox.Text
+	local normalized = normalizeKey(entered)
+
+	if ACCEPTED_KEYS[normalized] then
+		isUnlocking = true
+		KeyFeedback.TextColor3 = COLORS.Success
+		KeyFeedback.Text = "Key accepted! Opening..."
+		task.wait(0.2)
+		KeyFrame:Destroy()
+		MainFrame.Visible = true
+		ToggleBtn.Visible = false
+	else
+		KeyFeedback.TextColor3 = COLORS.Danger
+		KeyFeedback.Text = "Invalid key. Try again."
+	end
+end
+
+SubmitKeyBtn.MouseButton1Click:Connect(unlockMenu)
+KeyBox.FocusLost:Connect(function(enterPressed)
+	if enterPressed then
+		unlockMenu()
+	end
+end)
